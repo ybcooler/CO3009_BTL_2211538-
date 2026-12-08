@@ -47,28 +47,44 @@ Dự án hiện thực hệ thống điều khiển đèn giao thông cho ngã t
 
 ## 3. Cấu trúc thư mục
 
-```text
-CO3009_BTL_2211538_L01/
-├── .gitignore
-├── README.md
+CO3009_BTL_2211538-/
+├── .gitignore                          # Loại bỏ thư mục Debug/ và các tệp biên dịch tạm
+├── README.md                           # Tài liệu mô tả, hướng dẫn build, nạp và vận hành
 └── TrafficLight_CO3009_2211538/
-    ├── TrafficLight_CO3009.ioc          # File cấu hình STM32CubeMX (NUCLEO-F103RB, Serial Wire)
-    ├── STM32F103RBTX_FLASH.ld
+    ├── .settings/                      # Cấu hình trình biên dịch & môi trường STM32CubeIDE
+    ├── .cproject                       # Tệp cấu hình build C/C++ (Eclipse CDT)
+    ├── .project                        # Tệp nhận diện dự án STM32CubeIDE
+    ├── .mxproject                      # Tệp quản lý mã nguồn sinh tự động từ CubeMX
+    ├── STM32F103RBTX_FLASH.ld          # Linker script phân vùng bộ nhớ Flash/RAM
+    ├── TrafficLight_CO3009.ioc         # Tệp cấu hình chân & ngoại vi STM32CubeMX
+    ├── Drivers/                        # Thư viện CMSIS và STM32F1xx HAL Driver
     └── Core/
-        ├── Inc/
-        │   ├── main.h                   # Khai báo chân GPIO và ngoại vi
-        │   ├── scheduler.h              # Bộ lập lịch O(1) Delta-Queue + one-shot
-        │   ├── software_timer.h         # Bộ đếm thời gian mềm đa kênh (10ms)
-        │   ├── button.h                 # Quét nút, chống dội 30ms, nhấn giữ & xóa cờ
-        │   ├── traffic_light.h          # Driver đèn 2-bit + khóa an toàn chống 2 Xanh
-        │   ├── dht20.h                  # Driver I2C cảm biến nhiệt độ/độ ẩm DHT20 (non-blocking)
-        │   ├── i2c_lcd.h                # Driver LCD 16x2 I2C 4-bit (buffered, diff-update)
-        │   ├── global.h                 # Trạng thái hệ thống, thời gian, hàm chuyển chế độ
-        │   ├── fsm_automatic.h          # FSM Chế độ Tự động
-        │   ├── fsm_manual.h             # FSM Chế độ Bằng tay
-        │   └── fsm_tuning.h             # FSM Chế độ Chỉnh thời gian
-        └── Src/                         # Các file .c tương ứng và main.c
-```
+        ├── Inc/                        # Các tệp header (.h)
+        │   ├── main.h                  # Khai báo chân GPIO và ngoại vi
+        │   ├── scheduler.h            # Bộ lập lịch O(1) Delta-Queue + one-shot
+        │   ├── software_timer.h       # Bộ đếm thời gian mềm đa kênh (10 ms)
+        │   ├── button.h               # Quét nút nhấn, chống dội 30 ms, nhấn giữ & xóa cờ
+        │   ├── traffic_light.h        # Driver đèn 2-bit + khóa an toàn chống 2 Xanh
+        │   ├── dht20.h                # Driver I2C cảm biến nhiệt độ/độ ẩm DHT20 (non-blocking)
+        │   ├── i2c_lcd.h              # Driver LCD 16x2 I2C 4-bit (buffered, diff-update)
+        │   ├── global.h               # Trạng thái hệ thống, thời gian, hàm chuyển chế độ
+        │   ├── fsm_automatic.h        # FSM Chế độ Tự động
+        │   ├── fsm_manual.h           # FSM Chế độ Bằng tay
+        │   └── fsm_tuning.h           # FSM Chế độ Chỉnh thời gian
+        └── Src/                        # Các tệp mã nguồn (.c)
+            ├── main.c                  # Khởi tạo phần cứng, đăng ký task và vòng lặp Dispatch
+            ├── stm32f1xx_it.c          # Trình phục vụ ngắt (TIM2 gọi SCH_Update mỗi 10 ms)
+            ├── stm32f1xx_hal_msp.c     # Khởi tạo mức thấp MSP cho I2C1, TIM2 và GPIO
+            ├── scheduler.c             # Hiện thực hàng đợi delta O(1)
+            ├── software_timer.c        # Hiện thực timer mềm và hàm stopTimer()
+            ├── button.c                # Hiện thực đọc và lọc nhiễu 4 nút nhấn
+            ├── traffic_light.c         # Hiện thực điều khiển 2 cụm đèn giao thông
+            ├── dht20.c                 # Hiện thực giao tiếp I2C đọc cảm biến DHT20
+            ├── i2c_lcd.c               # Hiện thực hiển thị LCD 16x2 qua I2C
+            ├── global.c                # Định nghĩa biến toàn cục và hàm chuyển chế độ
+            ├── fsm_automatic.c         # Hiện thực máy trạng thái Tự động
+            ├── fsm_manual.c            # Hiện thực máy trạng thái Bằng tay
+            └── fsm_tuning.c            # Hiện thực máy trạng thái Chỉnh thời gian
 
 **Nguyên tắc tách lớp:**
 - Chỉ `main.c` và các module phần cứng (`button.c`, `traffic_light.c`, `dht20.c`, `i2c_lcd.c`) được phép gọi `HAL_*`.
@@ -105,11 +121,12 @@ CO3009_BTL_2211538_L01/
 - Mạch **XNUCLEO-F103RB** kết nối máy tính qua cáp USB (ST-LINK).
 
 ### Các bước thực hiện
-1. Clone repository về máy:
+### Các bước thực hiện
+
+1. **Clone repository về máy:**
    ```bash
-   git clone <link-github-repo>
+   git clone [https://github.com/ybcooler/CO3009_BTL_2211538-.git](https://github.com/ybcooler/CO3009_BTL_2211538-.git)
    cd CO3009_BTL_2211538-
-   ```
 2. Mở **STM32CubeIDE** → chọn `File` → `Open Projects from File System...` → chọn thư mục `TrafficLight_CO3009`.
 3. Kiểm tra file `TrafficLight_CO3009.ioc` (nếu có regenerate code): đảm bảo mục `System Core -> SYS -> Debug` vẫn là **`Serial Wire`**.
 4. Nhấn **Build** (`Ctrl + B`) để biên dịch ra `TrafficLight_CO3009.elf` / `.bin` (đảm bảo 0 errors, 0 warnings).
