@@ -47,6 +47,7 @@ Dự án hiện thực hệ thống điều khiển đèn giao thông cho ngã t
 
 ## 3. Cấu trúc thư mục
 
+```text
 CO3009_BTL_2211538-/
 ├── .gitignore                          # Loại bỏ thư mục Debug/ và các tệp biên dịch tạm
 ├── README.md                           # Tài liệu mô tả, hướng dẫn build, nạp và vận hành
@@ -85,7 +86,7 @@ CO3009_BTL_2211538-/
             ├── fsm_automatic.c         # Hiện thực máy trạng thái Tự động
             ├── fsm_manual.c            # Hiện thực máy trạng thái Bằng tay
             └── fsm_tuning.c            # Hiện thực máy trạng thái Chỉnh thời gian
-
+```
 **Nguyên tắc tách lớp:**
 - Chỉ `main.c` và các module phần cứng (`button.c`, `traffic_light.c`, `dht20.c`, `i2c_lcd.c`) được phép gọi `HAL_*`.
 - Các file logic (`global.c`, `fsm_automatic.c`, `fsm_manual.c`, `fsm_tuning.c`) **không chứa bất kỳ lệnh `HAL_*` nào**.
